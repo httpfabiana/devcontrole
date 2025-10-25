@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  //output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id String @id  @default(cuid()) @map("_id")
+  name String
+  phone String
+  email String
+  address String
+  created_at DateTime? @default(now())
+  updated_at DateTime? @default(now())
+
+  userId  String?
+  User User? @relation(fields: [userId], references: [id])
+
+  tickets Ticket[]
+}
+
+model Ticket {
+  id String @id  @default(cuid()) @map("_id")
+  name  String
+  description  String
+  status  String
+  created_at DateTime? @default(now())
+  updated_at DateTime? @default(now())
+
+  customerId  String?
+  customer  Customer? @relation(fields: [customerId], references: [id])
+
+  userId  String?
+  User  User? @relation(fields: [userId], references: [id])
+}
+
+model User {
+  id            String       @id @default(cuid()) @map("_id")
+  name          String?
+  email         String       @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  Authenticator Authenticator[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tickets  Ticket[]
+  customers  Customer[]
+}
+ 
+model Account {
+  userId            String   @default(cuid()) @map("_id")
+  type              String   
+  provider          String
+  providerAccountId String
+  refresh_token     String? 
+  access_token      String?  
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+ 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  @@id([provider, providerAccountId])
+}
+ 
+model Session {
+  id           String  @id  @default(cuid()) @map("_id")
+  sessionToken String   @unique 
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+ 
+model VerificationToken {
+  identifier String    @default(cuid())  @map("_id")
+  token      String    @unique
+  expires    DateTime
+ 
+  @@id([identifier, token])
+}
+ 
+// Optional for WebAuthn support
+model Authenticator {
+  credentialID         String  @unique
+  userId               String
+  providerAccountId    String
+  credentialPublicKey  String
+  counter              Int
+  credentialDeviceType String
+  credentialBackedUp   Boolean
+  transports           String?
+ 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ 
+  @@id([userId, credentialID])
+}
+ 
+
